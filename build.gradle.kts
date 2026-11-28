@@ -7,7 +7,10 @@ plugins {
     alias(libs.plugins.android.kmp.library) apply false
 }
 
+// JitPack serves multi-module builds as com.github.<user>.<repo>:<artifact>:<tag>; matching group keeps Gradle metadata consistent.
+val onJitPack = System.getenv("JITPACK") == "true"
+
 allprojects {
-    group = "com.alpharays"
-    version = "0.1.0-SNAPSHOT"
+    group = if (onJitPack) "com.github.PRIMA-RT.mobile-debug-console" else "com.alpharays"
+    version = System.getenv("VERSION")?.takeIf { onJitPack } ?: "0.1.0-SNAPSHOT"
 }

@@ -22,12 +22,28 @@ The panel has two tabs:
 
 ## Android
 
+Published on [JitPack](https://jitpack.io/#PRIMA-RT/mobile-debug-console). Add the repository in `settings.gradle.kts`:
+
 ```kotlin
-dependencies {
-    debugImplementation("com.alpharays:debugconsole:0.1.0-SNAPSHOT")
-    releaseImplementation("com.alpharays:debugconsole-noop:0.1.0-SNAPSHOT")
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        maven { url = uri("https://jitpack.io") }
+    }
 }
 ```
+
+Then depend on the real console for debug builds and the no-op for release:
+
+```kotlin
+dependencies {
+    debugImplementation("com.github.PRIMA-RT.mobile-debug-console:debugconsole-android:v0.1.0")
+    releaseImplementation("com.github.PRIMA-RT.mobile-debug-console:debugconsole-noop:v0.1.0")
+}
+```
+
+Other build types that must not ship the console (for example `benchmark`) need the no-op too, e.g. `"benchmarkImplementation"(...)`.
 
 ```kotlin
 class App : Application() {
@@ -50,12 +66,16 @@ OkHttpClient.Builder()
 
 ## iOS
 
-Build the framework with `./gradlew :debugconsole:assembleDebugConsoleXCFramework`. The output is
-`debugconsole/build/XCFrameworks/{debug,release}/DebugConsole.xcframework` (static).
+Each [GitHub Release](https://github.com/PRIMA-RT/mobile-debug-console/releases) has a static
+`DebugConsole.xcframework.zip` (device + Apple-silicon simulator, iOS 16+). There are two ways to add it.
 
-**Link it for Debug only.** It's a static framework, and an app linked with `-ObjC` force-loads
-every Objective-C class from it. If you link it through an SPM product, it ends up in Release builds too.
-Link it only in the main app target's Debug configuration instead:
+**Swift Package Manager.** In Xcode: File › Add Package Dependencies, enter
+`https://github.com/PRIMA-RT/mobile-debug-console`, pick the version, and add the `DebugConsole` product to the app target only.
+SPM can't link a package per build configuration, so the framework also ships in Release builds. If your app links with
+`-ObjC`, every Objective-C class in it is force-loaded and the binary grows by several MB.
+
+**Manual, Debug only (recommended for apps linked with `-ObjC`).** Download and unzip `DebugConsole.xcframework.zip`
+from the release, then link it only in the main app target's Debug configuration:
 
 ```
 FRAMEWORK_SEARCH_PATHS[config=Debug] = $(inherited) $(PROJECT_DIR)/path/to/DebugConsole.xcframework/ios-arm64_or_simulator_slice
@@ -106,6 +126,13 @@ Use JDK 17 or 21. For iOS tasks, set `DEVELOPER_DIR` if `xcode-select` doesn't p
 (cd iosApp && xcodegen) && xcodebuild test -project iosApp/DebugConsoleSample.xcodeproj -scheme DebugConsoleSample \
   -destination 'platform=iOS Simulator,name=iPhone 17'  # iOS overlay UI tests
 ```
+
+## Releasing
+
+1. iOS: run `scripts/release-ios.sh vX.Y.Z`. It builds `build/release/DebugConsole.xcframework.zip` and points `Package.swift` at that tag's asset with the new checksum.
+2. Update the version in this README, commit `Package.swift`, and push.
+3. Create the GitHub release for tag `vX.Y.Z` and attach the zip. Example: `gh release create vX.Y.Z build/release/DebugConsole.xcframework.zip`.
+4. Android: JitPack builds the tag on first request; open `https://jitpack.io/#PRIMA-RT/mobile-debug-console` to trigger the build or view its log. `jitpack.yml` publishes only the two Android artifacts.
 
 ## Running the samples
 
