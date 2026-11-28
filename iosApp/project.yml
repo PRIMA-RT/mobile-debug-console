@@ -1,0 +1,55 @@
+name: DebugConsoleSample
+options:
+  bundleIdPrefix: com.alpharays
+  deploymentTarget:
+    iOS: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    CODE_SIGNING_ALLOWED: NO
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    # Compose Multiplatform ships no iosX64 artifacts, so there is no Intel simulator slice.
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+targets:
+  DebugConsoleSample:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    preBuildScripts:
+      - name: Compile Kotlin Framework
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          cd "$SRCROOT/.."
+          ./gradlew :sample-shared:embedAndSignAppleFrameworkForXcode
+    info:
+      path: build/xcodegen/Info.plist
+      properties:
+        CFBundleExecutable: DebugConsoleSample
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        CADisableMinimumFrameDurationOnPhone: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.alpharays.mobiledebugconsole.sample
+        GENERATE_INFOPLIST_FILE: NO
+        FRAMEWORK_SEARCH_PATHS: "$(inherited) $(SRCROOT)/../sample-shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"
+        OTHER_LDFLAGS: "$(inherited) -framework SampleShared"
+  DebugConsoleSampleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: DebugConsoleSample
+    settings:
+      base:
+        TEST_TARGET_NAME: DebugConsoleSample
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  DebugConsoleSample:
+    build:
+      targets: { DebugConsoleSample: all, DebugConsoleSampleUITests: [test] }
+    test:
+      targets: [DebugConsoleSampleUITests]
