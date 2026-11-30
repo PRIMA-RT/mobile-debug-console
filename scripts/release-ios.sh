@@ -13,7 +13,7 @@ cd "$ROOT"
 
 mkdir -p "$(dirname "$ZIP")"
 rm -f "$ZIP"
-(cd debugconsole/build/XCFrameworks/release && ditto -c -k --sequesterRsrc --keepParent DebugConsole.xcframework "$ZIP")
+(cd debugconsole/build/XCFrameworks/release && ditto -c -k --keepParent DebugConsole.xcframework "$ZIP")
 
 CHECKSUM="$(swift package compute-checksum "$ZIP")"
 sed -i '' -E \
